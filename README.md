@@ -1,57 +1,63 @@
-# Let-The-Ambulance-Pass
+# Let The Ambulance Pass
 
-# INTELLIGENT EMERGENCY REROUTING
+**Traffic-aware emergency routing, built in one weekend at a hackathon (November 2023).**
 
-## Executive Summary
+You type where the ambulance is and where it needs to go. The app turns both places into coordinates with Google's Geocoding API, asks the INRIX routing API for the fastest route *with live traffic taken into account*, and draws that route on a Google Map in red.
 
-The **Smart Ambulance Routing System** is a novel solution designed to enhance emergency response times by efficiently navigating ambulances through urban traffic. Utilizing advanced technologies and APIs, this system not only finds the shortest path for ambulances from point A to point B but also actively manages the traffic on the chosen route, ensuring a swift and unobstructed passage.
+Built by a team of five: [Harsh Saple](https://harshsaple.dev), Swapnil Behere, Yugandhar Desai, Tanay Mayee and Vedant Raj Kavi.
 
-## Technology
+## How it works
 
-- **Components Used:** Google's Geocoding API, INRIX's GetRoute and Findroute APIs, HTML, CSS, JavaScript, Flask.
-- **Technical Challenges:** Integration of multiple APIs with the front-end interface.
-- **Solution Scalability:** The design is scalable and can adapt to larger traffic networks and increased user load.
+```
+Browser (home.html + static/script.js)
+  │  start + destination typed with place suggestions (Google Places text search)
+  ▼
+Flask app (template.py, port 4000)
+  │  POST /place-names
+  ├─▶ Google Geocoding API     place name → latitude, longitude   (geocoding.py)
+  ├─▶ INRIX /auth/v1/appToken  get a short-lived access token      (accessToken.py)
+  ├─▶ INRIX /findRoute         traffic-aware route, returns a tripId
+  └─▶ INRIX /route             full route geometry for that tripId
+  ▼
+Browser draws the coordinates as a polyline and fits the map to it
+```
 
-## Polish
+| File | What it does |
+|---|---|
+| `template.py` | The Flask app: page, place search, and the `/place-names` endpoint that chains geocoding and INRIX routing |
+| `accessToken.py` | INRIX token request, plus `find_route` and `get_route`, which return the route's coordinates |
+| `geocoding.py` | Converts a place name to latitude and longitude |
+| `set_api_key.py` | Small helper that stores the Google API key encrypted on disk (Fernet) |
+| `templates/home.html`, `static/` | The single-page UI and map drawing |
 
-- **User Experience:** The interface is intuitive, with a clear display of routes and alerts.
-- **Aesthetics:** Aesthetically pleasing design with attention to detail in CSS and graphical elements.
-- **Accessibility:** Accessible to users with different levels of tech-savviness.
+**My part:** set up the repository and built the INRIX step that turns a route into the list of coordinates the map draws (`get_route` in `accessToken.py`, tried out in `call_api.py`).
 
-## Innovativeness
+## Run it locally
 
-- **Unique Approach:** The system's ability to reroute traffic in real-time is a significant innovation over traditional navigation systems.
-- **Wow Factor:** The real-time rerouting and integration of different technologies create an impressive and impactful solution.
+You need a Google Maps Platform key (Geocoding, Places and Maps JavaScript APIs enabled) and an INRIX developer app ID and hash token.
 
-## Use of INRIX Technologies
+```sh
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt python-google-places cryptography
+python set_api_key.py        # stores your Google key, encrypted, in encrypted_api_key.bin
+python template.py           # http://localhost:4000
+```
 
-- **API Integration:** Efficient use of INRIX's APIs to determine optimal routes and traffic management.
-- **Advantage:** The use of INRIX technologies enhances the system's accuracy and reliability.
+Put your INRIX app ID and hash token in `accessToken.py`, and your Maps JavaScript key in `templates/home.html`.
 
-## Project Completeness
+## What we wanted to build next
 
-- **Demo Availability:** A fully functional demo illustrating all major functionalities:
-    # To Run the application locally, clone the above project and run the below command
-        1) python template.py 
-- **User Flow:** Seamless user experience, allowing users to complete actions without significant obstacles.
+The hackathon version finds and shows the fastest route. The bigger idea was to also clear the road ahead, which we did not get to:
 
-## Marketability
+- **Talk to traffic signals** on the route so they turn green as the ambulance approaches.
+- **Warn nearby drivers** with a notification and suggest a different route so they stay out of the way.
+- **Learn from history:** use past emergency trips and traffic data to prefer routes that are reliably fast, not just fast right now.
+- **Adapt to the incident type**, for example routing differently for a medical call than for a road accident.
 
-- **Market Potential:** High potential in urban centers with heavy traffic.
-- **Business Plan:** The document outlines a plan for market entry, targeting emergency services and municipal corporations.
-- **Consumer Benefit:** Significant reduction in emergency response times, potentially saving lives.
+## Stack
 
-## Future Scope
+Python, Flask, JavaScript, Google Maps JavaScript API, Google Geocoding and Places APIs, INRIX Routing API.
 
-- **REAL-TIME COMMUNICATION WITH TRAFFIC INFRASTRUCTURE:**: Establish communication links with smart traffic infrastructure to enable real-time adjustments of traffic signals and road signs, further optimizing emergency vehicle routes. Furthermore utilizing the INRIX congestion API to solve congestions.
+---
 
-- **TRIGGER NOTIFICATION TO THE USERS:**: Introduce a user notification system that proactively informs nearby drivers and pedestrians about an approaching ambulance. The system will provide real-time alerts, suggesting alternative routes for them to avoid obstructing the emergency vehicle’s path.
-
-- **MACHINE LEARNING CAPABILITIES:**: Using advanced machine learning techniques, we can determine a route that is most frequently used by emergency vehicles based on real-time and historical data, adapting to changing traffic patterns and urban dynamics.
-
-- **DYNAMIC INCIDENT MANAGEMENT:**:
-Develop capabilities to dynamically manage and respond to various types of incidents, allowing the system to adapt routes based on the nature of the emergency (e.g., medical emergencies, accidents, natural disasters).
-
-## Conclusion
-
-The **Smart Ambulance Routing System** stands out for its technical sophistication, user-friendly design, innovative approach, and practical use of Routing technologies. A solution that not only aims to have a social impact but also indicates a high potential for successful implementation.
+More about me and my work: **[harshsaple.dev](https://harshsaple.dev)**
